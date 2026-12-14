@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>BTC BUNKER</title>
+<meta name="claude:search" content="A vaporwave-styled Bitcoin price dashboard with a chart plus trend and volatility stats. A pixel-art grumpy trader named RED lives in a little animated room: he breaks his desk when the price crashes, celebrates in sunglasses when it pumps, and plays paddleball or flips a butterfly knife when things are calm. Ask him questions about the market.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#0b0f0a;--panel:#141b12;--line:#3c5a2e;--fg:#c9f2b0;--dim:#7c9a6a;--up:#5dff7a;--down:#ff4d4d;--amber:#ffb000;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:inherit}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:'Press Start 2P',ui-monospace,Menlo,Consolas,monospace;font-size:10px;line-height:1.7;
+background-image:repeating-linear-gradient(0deg,rgba(0,0,0,.25) 0 1px,transparent 1px 3px)}
+header{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:14px 16px;border-bottom:4px solid var(--line)}
+h1{font-size:16px;margin:0;color:var(--amber);text-shadow:2px 2px #000}
+.badge{padding:4px 8px;border:2px solid var(--line);color:var(--dim)}
+.badge.live{color:var(--up);border-color:var(--up)}
+main{display:grid;grid-template-columns:1.4fr 1fr;gap:14px;padding:14px 16px;max-width:1100px;margin:0 auto}
+@media(max-width:820px){main{grid-template-columns:1fr}}
+.box{background:var(--panel);border:4px solid var(--line);box-shadow:4px 4px 0 #000;padding:12px;min-width:0}
+.box h2{font-size:10px;margin:0 0 10px;color:var(--amber)}
+#price{font-size:24px;margin:4px 0}
+.up{color:var(--up)}.down{color:var(--down)}
+canvas{width:100%;display:block;image-rendering:pixelated;background:#070a06;border:2px solid var(--line)}
+#chart{height:220px}
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:10px}
+.stat{border:2px solid var(--line);padding:6px}
+.stat b{display:block;color:var(--dim);font-weight:400;font-size:8px}
+.setrow{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
+input,button{font:inherit;font-size:9px;background:#070a06;color:var(--fg);border:3px solid var(--line);padding:8px;min-width:0}
+input{flex:1}
+button{cursor:pointer;color:var(--amber);box-shadow:3px 3px 0 #000}
+button:active{transform:translate(2px,2px);box-shadow:1px 1px 0 #000}
+#botwrap{display:flex;gap:12px;align-items:flex-end}
+#sprite{width:112px;height:112px;flex:none;animation:bob 1.2s steps(2) infinite}
+@keyframes bob{50%{transform:translateY(-4px)}}
+#name{color:var(--amber)}
+#mood{margin-top:6px}
+#log{height:230px;overflow:auto;margin-top:10px;border:2px solid var(--line);padding:8px;background:#070a06}
+.msg{margin:0 0 10px}.msg.me{color:var(--dim)}
+.msg.bot::before{content:'RED-1> ';color:var(--amber)}
+.msg.me::before{content:'YOU> '}
+footer{padding:10px 16px 20px;text-align:center;color:var(--dim);font-size:8px}
+
+
+body.b16{--bg:#1a0b3a;--panel:#2b1055;--line:#ff71ce;--fg:#f3e9ff;--dim:#b9a6e8;--up:#05ffa1;--down:#ff4f8b;--amber:#01cdfe;
+background:linear-gradient(180deg,#1a0b3a 0%,#4b1a7a 50%,#ff71ce 100%) fixed;background-color:#1a0b3a}
+body.b16::after{content:'';position:fixed;left:-50%;bottom:0;width:200%;height:42%;z-index:-1;pointer-events:none;
+background-image:linear-gradient(rgba(1,205,254,.4) 1px,transparent 1px),linear-gradient(90deg,rgba(255,113,206,.4) 1px,transparent 1px);
+background-size:44px 44px;transform:perspective(260px) rotateX(62deg);transform-origin:bottom}
+body.b16 header{border-bottom:3px solid #ff71ce;background:linear-gradient(180deg,#3a1570,#1a0b3a)}
+body.b16 h1{background:linear-gradient(90deg,#ff71ce,#01cdfe,#05ffa1);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none;filter:drop-shadow(0 0 8px #ff71ce88)}
+body.b16 .box{background:linear-gradient(180deg,rgba(58,21,112,.92),rgba(26,11,58,.94));border:3px solid #ff71ce;border-radius:8px;
+box-shadow:0 0 18px rgba(255,113,206,.35),inset 0 0 0 2px #1a0b3a,4px 5px 0 #000}
+body.b16 .box h2{color:#01cdfe;text-shadow:0 0 8px #01cdfe88}
+body.b16 .stat{background:#1a0b3a;border:2px solid #b967ff;border-radius:4px}
+body.b16 canvas#chart,body.b16 #log{background:#120629;border:2px solid #b967ff;border-radius:4px}
+body.b16 input,body.b16 button{background:#1a0b3a;border:2px solid #01cdfe;border-radius:4px}
+body.b16 button{background:linear-gradient(180deg,#ff71ce,#b967ff);color:#1a0b3a;border-color:#fff}
+body.b16 .badge{border-color:#01cdfe;color:#01cdfe}
+body.b16 .badge.live{border-color:#05ffa1;color:#05ffa1}
+body.b16 .msg.bot::before{color:#ff71ce}
+#roomwrap{position:relative}
+canvas#room{height:auto;border:3px solid #ff71ce;border-radius:6px;box-shadow:0 0 18px rgba(255,113,206,.5)}
+#bubble{position:absolute;left:50%;top:5%;transform:translateX(-50%);background:#fff;color:#1a0b3a;border:3px solid #1a0b3a;padding:6px 8px;font-size:9px;display:none;box-shadow:3px 3px 0 #ff71ce;white-space:nowrap}
+#botinfo{display:flex;gap:10px;flex-wrap:wrap;justify-content:space-between;margin-top:8px}
+#sprite{display:none}
+@media(prefers-reduced-motion:reduce){#sprite{animation:none}}
+</style>
+</head>
+<body class="b16">
+<header>
+  <h1>▶ BTC BUNKER</h1>
+  <span id="mode" class="badge">SIM MODE</span>
+</header>
+<main>
+  <section class="box">
+    <h2>BITCOIN / USD</h2>
+    <div id="price">--</div>
+    <div id="chg">--</div>
+    <canvas id="chart" width="480" height="220"></canvas>
+    <div class="stats">
+      <div class="stat"><b>TREND (5 vs 20)</b><span id="s-trend">--</span></div>
+      <div class="stat"><b>VOLATILITY</b><span id="s-vol">--</span></div>
+      <div class="stat"><b>SESSION HIGH</b><span id="s-hi">--</span></div>
+      <div class="stat"><b>SESSION LOW</b><span id="s-lo">--</span></div>
+    </div>
+    <div class="setrow">
+      <input id="setp" inputmode="decimal" placeholder="SET START PRICE (USD)" aria-label="Set start price">
+      <button id="setbtn">SET</button>
+    </div>
+  </section>
+  <section class="box">
+    <h2>RADIO ROOM</h2>
+    <div id="roomwrap"><canvas id="room" width="128" height="80"></canvas><div id="bubble"></div><canvas id="sprite" width="32" height="32"></canvas></div>
+    <div id="botinfo"><span id="name">RED-1 “HODLER”</span><span id="mood">MOOD: CALM</span></div>
+    <div id="tables" class="badge" style="margin-top:8px;display:inline-block">TABLES BROKEN: 0</div>
+    <div class="setrow"><button id="b-pump">TEST: PUMP</button><button id="b-crash">TEST: CRASH</button><button id="b-coffee">COFFEE</button><button id="b-paddle">TEST: PADDLEBALL</button><button id="b-knife">TEST: KNIFE</button></div>
+    <div id="log" aria-live="polite"></div>
+    <div class="setrow">
+      <input id="q" placeholder="ASK RED-1 ABOUT THE MARKET" aria-label="Ask the bot">
+      <button id="ask">SEND</button>
+    </div>
+  </section>
+</main>
+<footer>Educational project. Not financial advice. Prices from Coinbase (backup: CoinGecko), refreshed every 30 seconds. Shows SIM MODE if no feed is reachable.</footer>
+
+<script>
+(function(){
+var $=function(i){return document.getElementById(i)};
+var START=97000, prices=[START], live=false, hi=START, lo=START, startP=START, mood='calm', lastSay=0;
+
+/* ---------- sprite ---------- */
+var map=["................","...kkkkkkkkkk...","..kkkkkkkkkkkk..","..rrrrrrrrrrrr..","..kswskkkkswsk..","..kkkkkkkkkkkk..","..kkkkkkkkkkkk..","...kkkkkkkkkk...","..gggggggggggg..",".gggggddddggggg.",".ggggddddddgggg.",".ggggddddddgggg.",".gggggggggggggg.","..bbgggggggggbb.","..gggggggggggg..","..gggggggggggg.."];
+var B16=true;
+var L16=["................","................","..........kkkkkk","........kkKKKKKK","......kkKKkkkkkk","......kkkkkkkkkk","......qRRRRRRRRR","......rrrrrrrrrr","......qqqqqqqqqq","......kkkkkkkkkk","....hhkkkssssskk","....hhkkswwwpskk","....hhkkstsssskk","....hhkkkkkkkkkk","......kkkKkkkkkk","......kkkkkkkkkk",".......kkkkkkkkk","........kkkkkkkk","....gggggggggkkk","..ggGGGggggggggg",".ggGGGggddddDDDD",".ggggggddddDDDDD",".gggggggdddddddD","ggggggggdddddddd","ggggggggddbddddd","ggggggggddddddbb","gggggggggdddddbb","gggggggggggddddd","gggggggggggggggg","gggggggggggggggg","ggggggggggbbbbbb","gggggggggggggggg"];
+var P16={k:'#1a1a22',K:'#33334a',r:'#c0281e',R:'#ff5a43',q:'#7a1510',s:'#e0a96d',t:'#a8723f',p:'#111',g:'#4b5a2a',G:'#6f853a',d:'#2c3518',D:'#42512a',b:'#7a5230',h:'#8a8f98',m:'#d6dae2'};
+function drawSprite(){
+  var c=$('sprite'),eye={bull:'#5dff7a',bear:'#ff4d4d',calm:'#ffffff'}[mood],x;
+  if(B16){
+    c.width=c.height=32;x=c.getContext('2d');
+    var g=L16.map(function(r){return (r+r.split('').reverse().join('')).split('')});
+    [[5,14],[6,15],[7,16],[8,16],[9,16]].forEach(function(q){g[q[1]][q[0]]='h'});
+    [[10,16],[11,16]].forEach(function(q){g[q[1]][q[0]]='m'});
+    for(var j=0;j<32;j++)for(var i=0;i<32;i++){var ch=g[j][i],col=ch==='w'?eye:P16[ch];if(col){x.fillStyle=col;x.fillRect(i,j,1,1)}}
+    return;
+  }
+  c.width=c.height=16;x=c.getContext('2d');
+  var pal={k:'#15151a',r:'#c0281e',s:'#d9a066',w:eye,g:'#4b5a2a',d:'#2c3518',b:'#7a5230'};
+  for(var j=0;j<16;j++)for(var i=0;i<16;i++){var ch=map[j][i];if(pal[ch]){x.fillStyle=pal[ch];x.fillRect(i,j,1,1)}}
+}
+
+/* ---------- market ---------- */
+function fmt(n){return '$'+n.toLocaleString('en-US',{maximumFractionDigits:0})}
+function sma(n){var a=prices.slice(-n);return a.reduce(function(s,v){return s+v},0)/a.length}
+function vol(){var a=prices.slice(-21),r=[];for(var i=1;i<a.length;i++)r.push((a[i]-a[i-1])/a[i-1]*100);
+  if(r.length<3)return 0;var m=r.reduce(function(s,v){return s+v},0)/r.length;
+  return Math.sqrt(r.reduce(function(s,v){return s+(v-m)*(v-m)},0)/r.length)}
+var drift=0;
+function simTick(){
+  drift=drift*0.9+(Math.random()-0.5)*0.0006;
+  var shock=Math.random()<0.04?(Math.random()-0.5)*0.012:0;
+  var p=prices[prices.length-1]*(1+drift+(Math.random()-0.5)*0.0012+shock);
+  push(p);
+}
+function push(p){
+  bigMove(prices[prices.length-1],p);prices.push(p);if(prices.length>320)prices.shift();
+  hi=Math.max(hi,p);lo=Math.min(lo,p);render();
+}
+function snapshot(){
+  var p=prices[prices.length-1],s5=sma(5),s20=sma(20);
+  return {price:p,change:(p-startP)/startP*100,trend:s5>s20*1.0002?'up':s5<s20*0.9998?'down':'flat',vol:vol(),hi:hi,lo:lo};
+}
+function render(){
+  var d=snapshot();
+  $('price').textContent=fmt(d.price);
+  var ch=$('chg');ch.textContent=(d.change>=0?'▲ +':'▼ ')+d.change.toFixed(2)+(ch.dataset.range?'% OVER ~24H':'% SINCE START');
+  ch.className=d.change>=0?'up':'down';
+  var t=$('s-trend');t.textContent=d.trend==='up'?'BULLISH ▲':d.trend==='down'?'BEARISH ▼':'SIDEWAYS ■';
+  t.className=d.trend==='up'?'up':d.trend==='down'?'down':'';
+  $('s-vol').textContent=d.vol.toFixed(3)+'%'+(d.vol>0.12?' !!':'');
+  $('s-hi').textContent=fmt(d.hi);$('s-lo').textContent=fmt(d.lo);
+  var nm=d.trend==='up'?'bull':d.trend==='down'?'bear':'calm';
+  if(nm!==mood){mood=nm;drawSprite();say(null,true);onMood()}
+  $('mood').textContent='MOOD: '+(mood==='bull'?'FIRED UP':mood==='bear'?'ANGRY':'CALM');
+  chart();
+}
+function chart(){
+  var c=$('chart'),x=c.getContext('2d'),w=c.width,h=c.height;
+  x.clearRect(0,0,w,h);x.strokeStyle='#1d2a18';x.lineWidth=1;
+  for(var i=1;i<5;i++){x.beginPath();x.moveTo(0,i*h/5);x.lineTo(w,i*h/5);x.stroke()}
+  var mn=Math.min.apply(null,prices),mx=Math.max.apply(null,prices),pad=(mx-mn)*0.1||1;mn-=pad;mx+=pad;
+  var step=w/Math.max(prices.length-1,1),up=prices[prices.length-1]>=prices[0];
+  if(B16){
+    var col=up?'#05ffa1':'#ff4f8b',gr=x.createLinearGradient(0,0,0,h);gr.addColorStop(0,up?'rgba(5,255,161,.35)':'rgba(255,79,139,.35)');gr.addColorStop(1,'rgba(0,0,0,0)');
+    x.beginPath();prices.forEach(function(p,i){var px=i*step,py=h-(p-mn)/(mx-mn)*h;if(i===0)x.moveTo(px,py);else x.lineTo(px,py)});
+    x.strokeStyle=col;x.lineWidth=2;x.shadowColor=col;x.shadowBlur=8;x.stroke();x.shadowBlur=0;
+    x.lineTo((prices.length-1)*step,h);x.lineTo(0,h);x.closePath();x.fillStyle=gr;x.fill();return;
+  }
+  x.strokeStyle=up?'#5dff7a':'#ff4d4d';x.lineWidth=3;x.beginPath();
+  prices.forEach(function(p,i){var px=Math.round(i*step/4)*4,py=Math.round((h-(p-mn)/(mx-mn)*h)/4)*4;
+    if(i===0)x.moveTo(px,py);else{x.lineTo(px,x.__ly);x.lineTo(px,py)}x.__ly=py});
+  x.stroke();
+}
+
+/* ---------- bot ---------- */
+var lines={
+ bull:["Okay, okay. {p}, up {c}. Finally something goes right.","Hey, look at that. {p}. Don’t get cocky though, it’ll bite us.","Green again, {c}. I’m not saying I called it. But I called it.","Nice, {p}. Nobody touch anything, you’ll jinx it."],
+ bear:["Seriously?! {p}, down {c}. Come on!","Oh, that’s just great. {p}. Who’s selling? Stop selling!","I swear, every time. {c}. Every. Single. Time.","Ugh. {p}. I’m not mad. I’m absolutely mad."],
+ calm:["{p}. Nothing’s happening. Boring. I like boring.","Flat as a pancake at {p}. Wake me if it does something.","Quiet market. Good. My blood pressure needs it.","Sideways again at {p}. Riveting stuff, truly."]
+};
+function pick(a){return a[Math.floor(Math.random()*a.length)]}
+function addMsg(cls,text){var m=document.createElement('p');m.className='msg '+cls;m.textContent=text;$('log').appendChild(m);$('log').scrollTop=1e9;return m}
+function say(text,auto){
+  var now=Date.now();if(auto&&now-lastSay<6000)return;lastSay=now;
+  var d=snapshot();
+  var t=text||pick(lines[mood]).replace('{p}',fmt(d.price)).replace('{c}',(d.change>=0?'+':'')+d.change.toFixed(2)+'%');
+  addMsg('bot',t);
+}
+var busy=false;
+async function ask(){
+  var q=$('q').value.trim();if(!q||busy)return;$('q').value='';addMsg('me',q);
+  var d=snapshot(),el=addMsg('bot','...');busy=true;
+  try{
+    var sample=await claude.use('sample');
+    if(!sample)throw {code:'none'};
+    var prompt='You are RED-1 "Hodler", a regular guy with a short temper who watches the Bitcoin market from a little pixel-art room. Talk like a normal, slightly grumpy dude: casual, blunt, funny, quick to get annoyed when the price drops and a bit smug when it rises. No military or radio jargon. Only talk about the Bitcoin market and the data below. Reply in 1 to 3 short sentences with mild language only, and mention you are not a financial advisor only if asked what to buy or sell.\nMARKET DATA: price '+fmt(d.price)+' USD, change since session start '+d.change.toFixed(2)+'%, short trend '+d.trend+', volatility '+d.vol.toFixed(3)+'%, session high '+fmt(d.hi)+', session low '+fmt(d.lo)+'. Data source: '+(live?'live':'simulated')+'.\nPERSON ASKS: '+q;
+    await sample(prompt,{cache:false,onText:function(r){el.textContent=r.text;$('log').scrollTop=1e9}});
+  }catch(e){
+    el.textContent='My connection’s garbage right now, so short version: trend is '+d.trend+' and price is '+fmt(d.price)+'. '+pick(lines[mood]).replace('{p}',fmt(d.price)).replace('{c}',(d.change>=0?'+':'')+d.change.toFixed(2)+'%');
+  }
+  busy=false;
+}
+
+/* ---------- live feed: Coinbase first, CoinGecko as backup ---------- */
+var everLive=false,src='';
+function badge(txt,cls){$('mode').textContent=txt;$('mode').className='badge '+(cls||'')}
+function stamp(){return new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit',second:'2-digit'})}
+async function getJSON(u){var r=await fetch(u);if(!r.ok)throw new Error(r.status);return r.json()}
+async function loadHistory(){
+  var pts=null;
+  try{ /* Coinbase: 5-minute candles, newest first: [time,low,high,open,close,volume] */
+    var c=await getJSON('https://api.exchange.coinbase.com/products/BTC-USD/candles?granularity=300');
+    pts=c.slice().reverse().map(function(k){return k[4]});
+  }catch(e){
+    try{ /* CoinGecko: last 24 hours */
+      var g=await getJSON('https://api.coingecko.com/api/v3/coins/bitcoin/market_chart?vs_currency=usd&days=1');
+      pts=g.prices.map(function(k){return k[1]});
+    }catch(e2){}
+  }
+  if(pts&&pts.length>20){
+    prices=pts.slice(-300);startP=prices[0];hi=Math.max.apply(null,prices);lo=Math.min.apply(null,prices);
+    document.querySelector('.stat:nth-child(3) b').textContent='HIGH (~24H)';
+    document.querySelector('.stat:nth-child(4) b').textContent='LOW (~24H)';
+    $('chg').dataset.range='1';
+  }
+}
+async function fetchPrice(){
+  try{
+    var j=await getJSON('https://api.coinbase.com/v2/prices/BTC-USD/spot');
+    return {p:parseFloat(j.data.amount),s:'COINBASE'};
+  }catch(e){
+    var g=await getJSON('https://api.coingecko.com/api/v3/simple/price?ids=bitcoin&vs_currencies=usd');
+    return {p:g.bitcoin.usd,s:'COINGECKO'};
+  }
+}
+async function tryLive(){
+  try{
+    var r=await fetchPrice();
+    if(!everLive){everLive=true;live=true;prices=[r.p];hi=lo=startP=r.p;await loadHistory();}
+    live=true;src=r.s;push(r.p);
+    badge('LIVE · '+src+' · '+stamp(),'live');
+  }catch(e){
+    live=false;
+    if(everLive)badge('FEED LOST · LAST REAL PRICE '+stamp(),'');
+  }
+}
+
+/* ---------- room ---------- */
+var rc=$('room'),rx=rc.getContext('2d'),RW=128,RH=80;
+var anim={n:'idle',t:performance.now(),hit:false},tablesBroken=0,idleSince=performance.now(),parts=[],shk=0,lastSmash=-1e9,lastStep=0,bubTimer=0;
+var NEON=['#ff71ce','#01cdfe','#05ffa1','#b967ff','#fffb96'];
+var SMASHLN=['Yeah, I broke the table. Don’t look at me, look at the chart.','Okay, that one’s on me. Somebody grab a new table.','Facilities is gonna hate me. Again.'],CHILLLN=['Feet up. Market’s behaving for once. Don’t wake me.','Smooth sailing. Gonna enjoy this while it lasts.'],FLIPLN=['Market’s boring. Gotta do something with my hands.','Calm day. Watch the chart, not me, I’m fine.'];
+function bub(t,ms){var b=$('bubble');b.textContent=t;b.style.display='block';clearTimeout(bubTimer);bubTimer=setTimeout(function(){b.style.display='none'},ms||1600)}
+function calmish(){return anim.n==='idle'||anim.n==='chill'||anim.n==='flip'||anim.n==='coffee'}
+function play(n){var prev=anim.n;anim={n:n,t:performance.now(),hit:false};if(n==='idle')idleSince=anim.t;if(n==='smash'){lastSmash=anim.t;if(prev==='chill'||prev==='flip')bub('WHAT?!',700)}if(n==='party')bub('LET’S GO!',1800);if(n==='coffee')bub('...SIP',1400);if(n==='chill')addMsg('bot',pick(CHILLLN));if(n==='flip')addMsg('bot',pick(FLIPLN))}
+function bigMove(a,b){if(!a)return;var c=(b-a)/a,t=performance.now();
+  if(c<-0.004&&calmish()&&t-lastSmash>20000)play('smash');else if(c>0.004&&calmish())play('party')}
+function onMood(){var t=performance.now();
+  if(mood==='bear'&&calmish()&&t-lastSmash>20000)play('smash');else if(mood==='bull'&&calmish())play('party')}
+function rect(c,x,y,w,h){rx.fillStyle=c;rx.fillRect(Math.round(x),Math.round(y),w,h)}
+function steam(dy){if(parts.length<200)parts.push({x:54+Math.random()*20,y:24+dy,vx:(Math.random()-0.5)*8,vy:-16,g:-4,life:1,c:'#f4f4ff',s:2})}
+function confetti(){for(var i=0;i<2&&parts.length<200;i++)parts.push({x:Math.random()*RW,y:-2,vx:(Math.random()-0.5)*16,vy:22+Math.random()*20,g:0,life:3.5,c:NEON[Math.floor(Math.random()*5)],s:2})}
+function debris(){for(var i=0;i<30;i++)parts.push({x:64+(Math.random()-0.5)*70,y:52,vx:(Math.random()-0.5)*80,vy:-30-Math.random()*60,g:170,life:1.6,c:['#b967ff','#7a3fb0','#e6c4ff','#fffb96'][i%4],s:2})}
+function drawBG(ts){
+  var g=rx.createLinearGradient(0,0,0,52);g.addColorStop(0,'#2a0f5a');g.addColorStop(0.7,'#ff71ce');g.addColorStop(1,'#ffb3e6');
+  rx.fillStyle=g;rx.fillRect(0,0,RW,52);
+  for(var i=0;i<16;i++){if(Math.sin(ts/300+i)>-0.3)rect('#fff',(i*53)%128,(i*29)%24,1,1)}
+  var sg=rx.createLinearGradient(0,17,0,43);sg.addColorStop(0,'#fffb96');sg.addColorStop(1,'#ff4f8b');
+  rx.beginPath();rx.arc(98,30,13,0,6.3);rx.fillStyle=sg;rx.fill();
+  rx.fillStyle=g;for(var k=0;k<5;k++)rx.fillRect(84,32+k*3,30,1+(k>>1));
+  rx.strokeStyle='#01cdfe';rx.lineWidth=1;rx.beginPath();rx.moveTo(8,36);rx.lineTo(20,36);rx.lineTo(14,24);rx.closePath();rx.stroke();
+  rect('#01cdfe',0,51,RW,1);rect('#1a0b3a',0,52,RW,28);
+  rx.strokeStyle='rgba(1,205,254,.7)';
+  for(var x=-10;x<=10;x++){rx.beginPath();rx.moveTo(64+x*3,52);rx.lineTo(64+x*16,80);rx.stroke()}
+  for(var j=1;j<8;j++){rx.beginPath();rx.moveTo(0,52+j*j*0.55);rx.lineTo(RW,52+j*j*0.55);rx.stroke()}
+}
+function drawTable(broken,e2){
+  if(!broken){rect('#e6c4ff',12,52,104,2);rect('#b967ff',12,54,104,3);rect('#7a3fb0',14,57,100,8);rect('#5a2d8a',16,65,5,15);rect('#5a2d8a',107,65,5,15);return}
+  var a=Math.min(e2*3.5,0.55),f=Math.min(e2*e2*30,6);
+  rect('#5a2d8a',16,65,5,15);rect('#5a2d8a',107,65,5,15);
+  rx.save();rx.translate(12,52+f*0.5);rx.rotate(a);rx.fillStyle='#e6c4ff';rx.fillRect(0,0,52,2);rx.fillStyle='#b967ff';rx.fillRect(0,2,52,3);rx.fillStyle='#7a3fb0';rx.fillRect(2,5,50,8);rx.restore();
+  rx.save();rx.translate(116,52+f*0.5);rx.rotate(-a);rx.fillStyle='#e6c4ff';rx.fillRect(-52,0,52,2);rx.fillStyle='#b967ff';rx.fillRect(-52,2,52,3);rx.fillStyle='#7a3fb0';rx.fillRect(-50,5,50,8);rx.restore();
+}
+function drawMonitor(broken,e2){
+  var fy=broken?Math.min(e2*e2*40,14):0,ox=20,oy=34+fy,col=mood==='bull'?'#05ffa1':mood==='bear'?'#ff4f8b':'#01cdfe';
+  rect('#12082b',ox,oy,24,16);rect('#06102e',ox+2,oy+2,20,11);rect('#12082b',ox+10,oy+16,4,2);
+  var a=prices.slice(-20),mn=Math.min.apply(null,a),r=(Math.max.apply(null,a)-mn)||1;
+  a.forEach(function(v,i){rect(col,ox+2+i,oy+12-Math.round((v-mn)/r*8),1,1)});
+  if(broken)[[3,3],[5,5],[7,7],[9,9],[12,5],[14,3],[16,8]].forEach(function(q){rect('#fff',ox+q[0],oy+q[1],1,1)});
+}
+function line(x0,y0,x1,y1,c,th){var n=Math.round(Math.max(Math.abs(x1-x0),Math.abs(y1-y0)));for(var i=0;i<=n;i++){var t=n?i/n:0;rect(c,x0+(x1-x0)*t,y0+(y1-y0)*t,th,th)}}
+function seg(px,py,a,len,fn,th){for(var t=0;t<=len;t++)rect(fn(t),px+Math.cos(a)*t,py+Math.sin(a)*t,th,th)}
+var CASE=['#2b4fff','#7a4bd6','#e0b44a','#35c0ff','#4a2fb0'];
+function drawProp(p,e){
+  if(p==='chill'){
+    var w=Math.sin(e*4)>0?0:1,w2=1-w;
+    rect('#3d4a22',53,42,5,5);rect('#3d4a22',70,42,5,5);
+    rect('#1a1a22',51,47+w,9,4);rect('#7a5230',51,51+w,9,1);
+    rect('#1a1a22',69,47+w2,9,4);rect('#7a5230',69,51+w2,9,1);
+    var px=84,py=36+Math.round(Math.sin(e*6)*1.5);
+    line(78,48,px+2,py+11,'#4b5a2a',3);
+    rect('#d49a5a',px-2,py,8,7);rect('#fffb96',px+1,py+2,2,2);rect('#a8723f',px+1,py+7,2,5);rect('#e0a96d',px+1,py+10,3,3);
+    var by=py-3-Math.abs(Math.sin(e*5))*18;
+    line(px+2,py,px+2,by+3,'#ffffff',1);rect('#ff4f8b',px+1,by,3,3);
+  }else{
+    var hx=86,hy=38+Math.round(Math.sin(e*3)*2),th=e*9;
+    line(78,48,hx-1,hy+1,'#4b5a2a',3);
+    seg(hx,hy,th+Math.PI+0.5*Math.sin(e*9),8,function(){return '#3a3f55'},2);
+    seg(hx,hy,th+Math.PI-0.5*Math.sin(e*9),8,function(){return '#555b75'},2);
+    seg(hx,hy,th,10,function(t){return CASE[(t*3+Math.floor(e*4))%5]},2);
+    if(Math.cos(th)>0.95)rect('#fff',hx+Math.cos(th)*11,hy+Math.sin(th)*11,2,2);
+    rect('#e0a96d',hx-1,hy-1,3,3);
+  }
+}
+function frame(ts){
+  requestAnimationFrame(frame);
+  if(ts-lastStep<66)return;
+  var dt=Math.min((ts-lastStep)/1000,0.2);lastStep=ts;
+  var now=performance.now(),e=(now-anim.t)/1000,n=anim.n,dy=0,dx=0,broken=false,e2=0,glasses=false,mx=92,my=47,k=0,prop='';
+  if(n==='idle'){dy=Math.sin(ts/450)>0?0:1;if(mood==='bear'&&Math.random()<0.12)steam(dy);else if(mood!=='bear'&&now-idleSince>6000&&Math.random()<0.02)play(Math.random()<0.5?'chill':'flip')}
+  else if(n==='party'){dy=-Math.round(Math.abs(Math.sin(e*7))*9);glasses=true;confetti();if(e>4)play('idle')}
+  else if(n==='coffee'){var up=Math.min(e/0.6,1),dn=e>1.8?Math.max(1-(e-1.8)/0.6,0):1;k=Math.min(up,dn);mx=92-k*32;my=47-k*11;dy=Math.sin(ts/450)>0?0:1;if(k>0.9&&Math.random()<0.4)steam(dy);if(e>2.4)play('idle')}
+  else if(n==='chill'){prop='chill';dy=2;if(e>9)play('idle')}
+  else if(n==='flip'){prop='flip';dy=Math.sin(ts/450)>0?0:1;if(e>7)play('idle')}
+  else if(n==='smash'){
+    if(e<0.55){dy=-Math.round(e/0.55*8);dx=Math.random()<0.5?-1:1}
+    else{
+      if(!anim.hit){anim.hit=true;shk=0.45;tablesBroken++;$('tables').textContent='TABLES BROKEN: '+tablesBroken;bub('CRASH!!',1800);debris();addMsg('bot',tablesBroken>=3?'That’s table number '+tablesBroken+'. Not proud. Okay, a little proud.':pick(SMASHLN))}
+      dy=2;broken=true;e2=e-0.55;if(e>0.9&&Math.random()<0.4)steam(dy);
+    }
+    if(e>3.8)play('idle');
+  }
+  rx.save();rx.clearRect(0,0,RW,RH);
+  if(shk>0){shk-=dt;rx.translate(Math.round((Math.random()-0.5)*4),Math.round((Math.random()-0.5)*4))}
+  drawBG(ts);
+  rx.drawImage($('sprite'),48+dx,26+dy);
+  if(glasses){rect('#000',56,36+dy,16,3);rect('#000',72,36+dy,0,0);rect('#fff',58,36+dy,2,1);rect('#fff',68,36+dy,2,1)}
+  drawTable(broken,e2);drawMonitor(broken,e2);if(prop)drawProp(prop,e);
+  if(!broken){rect('#fffb96',mx,my,7,6);rect('#6b3b1a',mx+1,my,5,1);rect('#fffb96',mx+7,my+1,2,3)}
+  else rect('#4a2a14',88,76,14,2);
+  for(var i=parts.length-1;i>=0;i--){var p=parts[i];p.vy+=p.g*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.life-=dt;
+    if(p.life<=0||p.y>RH+4){parts.splice(i,1);continue}rect(p.c,p.x,p.y,p.s,p.s)}
+  rx.restore();
+}
+requestAnimationFrame(frame);
+
+/* ---------- wiring ---------- */
+$('ask').onclick=ask;
+$('b-pump').onclick=function(){play('party')};$('b-crash').onclick=function(){lastSmash=-1e9;play('smash')};$('b-coffee').onclick=function(){play('coffee')};$('b-paddle').onclick=function(){play('chill')};$('b-knife').onclick=function(){play('flip')};
+$('q').addEventListener('keydown',function(e){if(e.key==='Enter')ask()});
+$('setbtn').onclick=function(){
+  var v=parseFloat($('setp').value.replace(/[$,]/g,''));if(!(v>0))return;
+  prices=[v];hi=lo=startP=v;render();say('Fine. Starting from '+fmt(v)+' then.');
+};
+drawSprite();render();
+addMsg('bot','Yo. RED-1. Watch the chart, ask me stuff about the market, and please don’t make me break another table.');
+setInterval(function(){if(!everLive)simTick()},1500);
+setInterval(function(){say(null,true)},14000);
+tryLive();setInterval(tryLive,30000);
+setTimeout(function(){if(!everLive)badge('SIM MODE · NO FEED','')},8000);
+})();
+</script>
+</body>
+</html>
